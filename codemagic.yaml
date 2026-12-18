@@ -1,37 +1,30 @@
+workflows:
+  ios-unsigned:
+    name: GlassExplorer Unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
 
+    environment:
+      xcode: latest
+      cocoapods: default
 
-ios-native:
+    scripts:
+      - name: Build archive (unsigned)
+        script: |
+          xcodebuild -project GlassExplorer.xcodeproj \
+            -scheme GlassExplorer \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            archive -archivePath "$CM_BUILD_DIR/build/GlassExplorer.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
 
-  environment:
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p Payload
+          cp -R "$CM_BUILD_DIR/build/GlassExplorer.xcarchive/Products/Applications/GlassExplorer.app" Payload/
+          zip -r GlassExplorer-unsigned.ipa Payload/
 
-    vars:
-
-      BUNDLE_ID: "io.codemagic.sample.iosnative"
-
-      XCODE_WORKSPACE: "CodemagicSample.xcworkspace" # <-- Name of your Xcode workspace
-
-      XCODE_SCHEME: "CodemagicSample" # <-- Name of your Xcode scheme
-
-scripts:
-
-  # ...
-
-  - name: Build ipa for distribution
-
-    script: | 
-
-      xcode-project build-ipa \
-
-        --workspace "$CM_BUILD_DIR/$XCODE_WORKSPACE" \
-
-        --scheme "$XCODE_SCHEME"
-
-artifacts:
-
-  - build/ios/ipa/*.ipa
-
-  - /tmp/xcodebuild_logs/*.log
-
-  - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.app
-
-  - $HOME/Library/Developer/Xcode/DerivedData/**/Build/**/*.dSYM
+    artifacts:
+      - GlassExplorer-unsigned.ipa
